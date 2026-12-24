@@ -110,14 +110,14 @@ export async function getDistanceTime(req, res) {
       },
       duration: {
         value: route.duration, // in seconds
-        text: `${Math.round(route.duration / 60)} mins`,
+        text: `${Math.round(route.duration / 60) * 1.8} mins`,
       },
     });
   } catch (error) {
     console.error("GET DISTANCE TIME ERROR:", error);
 
     return res.status(500).send({
-      message: "BE - Error fetching distance and time",
+      message: "BE - Error fetching distance and time : map controller",
       error: error.message,
     });
   }
