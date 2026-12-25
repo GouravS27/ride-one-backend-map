@@ -125,52 +125,43 @@ export async function getDistanceTime(req, res) {
 
 export async function getAutoCompleteSuggestions(req, res) {
   try {
-    const { input } = req.body;
-
-    // * Validate required fields
-
-    if (!input) {
-      return res.status(400).send("Input is required");
-    }
-
-    const normalizedInput = input.trim();
+    const { input } = req.body ?? {};
+    const normalizedInput = typeof input === "string" ? input.trim() : "";
 
     if (!normalizedInput) {
-      return res.status(400).send("Input cannot be empty");
+      return res.status(400).send({ message: "Input is required" });
     }
-
-    // * Fetch autocomplete suggestions from Photon API
 
     const response = await axios.get(config.AUTOCOMPLETE_API, {
       params: {
         q: normalizedInput,
-        limit: 5,
+        limit: 10,
+        countrycode: "IN", // only India
       },
       headers: {
         "User-Agent": "RideOne/1.0",
       },
+      timeout: 10000,
     });
 
-    // * Extract readable place names from GeoJSON features
-
-    const suggestions = response.data.features
+    const places = response.data.features
+      .filter((feature) => feature.properties.countrycode === "IN") // safety check
       .map((feature) => {
         const { name, city, state, country } = feature.properties;
         return [name, city, state, country].filter(Boolean).join(", ");
       })
       .filter(Boolean);
 
-    if (!suggestions.length) {
-      return res.status(404).send("No suggestions found");
-    }
+    const suggestions = [...new Set(places)].slice(0, 5); // no duplicates
 
-    res.status(200).send({
+    // An empty list is a normal result, not an error
+    return res.status(200).send({
       message: "Suggestions fetched successfully",
       input: normalizedInput,
       suggestions,
     });
   } catch (error) {
-    console.error("GET AUTOCOMPLETE SUGGESTIONS ERROR:", error);
+    console.error("GET AUTOCOMPLETE SUGGESTIONS ERROR:", error.message);
 
     return res.status(500).send({
       message: "BE - Error fetching suggestions",
